@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Secure Connect Chat Test</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 650px; margin: 30px auto; padding: 16px; }
+    input, button { padding: 10px; margin: 5px 0; width: 100%; box-sizing: border-box; }
+    #messages { border: 1px solid #ccc; min-height: 180px; padding: 10px; list-style: none; }
+  </style>
+</head>
+<body>
+  <h2>Secure Connect – Chat Test</h2>
+  <input id="token" placeholder="Paste JWT token from login">
+  <input id="room" value="general" placeholder="Room name">
+  <button id="connect">Connect and Join Room</button>
+  <hr>
+  <input id="message" placeholder="Type a message">
+  <button id="send">Send Message</button>
+  <ul id="messages"></ul>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    let socket;
+    const tokenInput = document.getElementById('token');
+    const roomInput = document.getElementById('room');
+    const messageInput = document.getElementById('message');
+    const messages = document.getElementById('messages');
+
+    document.getElementById('connect').addEventListener('click', () => {
+      socket = io({ auth: { token: tokenInput.value } });
+      socket.on('connect', () => {
+        socket.emit('joinRoom', roomInput.value);
+        addMessage('Connected to chat room: ' + roomInput.value);
+      });
+      socket.on('connect_error', (error) => addMessage('Connection error: ' + error.message));
+      socket.on('chatMessage', (data) => addMessage(data.sender + ': ' + data.text));
+    });
+
+    document.getElementById('send').addEventListener('click', () => {
+      if (!socket || !socket.connected) return addMessage('Connect first.');
+      socket.emit('chatMessage', { room: roomInput.value, text: messageInput.value });
+      messageInput.value = '';
+    });
+
+    function addMessage(text) {
+      const item = document.createElement('li');
+      item.textContent = text;
+      messages.appendChild(item);
+    }
+  </script>
+</body>
+</html>
